@@ -1,0 +1,160 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  
+  --color-brand-primary: #7C8CFF;
+  --color-brand-primary-hover: #5B6DFF;
+  --color-brand-bg: #111320;
+  --color-brand-screen: #1B1D2E;
+  --color-brand-surface: #242739;
+  --color-brand-surface-light: #2F3350;
+  
+  --color-brand-ring-track: #262A44;
+  --color-brand-accent-sec: #5B9BD5;
+  --color-brand-text-muted: #9BA0BC;
+  --color-brand-text-main: #ECEDF7;
+  --color-brand-text-onaccent: #0A0C1C;
+  
+  --radius-card: 16px;
+  --radius-btn: 9999px;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-brand-bg);
+    color: var(--color-brand-text-main);
+    font-family: var(--font-sans);
+  }
+
+  /* Teclado: foco visible sin pelear con mouse */
+  :focus {
+    outline: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Respeta preferencia del SO / browser */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .alyo-splash-soft,
+  .alyo-path-dash,
+  .alyo-step-pulse,
+  .animate-fade-in,
+  .animate-pulse-subtle,
+  .animate-ping,
+  .animate-pulse,
+  .animate-bounce {
+    animation: none !important;
+  }
+
+  .alyo-splash-soft {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Safe area: keep chrome above system gesture / home indicator */
+.alyo-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Selected mood tile with gradient border and solid surface background */
+.selected-mood-card {
+  border: 1.5px solid transparent !important;
+  background: linear-gradient(#242739, #242739) padding-box,
+              linear-gradient(135deg, #8B5CF6, #3B82F6) border-box !important;
+}
+
+/* Gradient buttons with dark text */
+button.bg-brand-primary:not([disabled]),
+button.brand-gradient:not([disabled]) {
+  background: linear-gradient(135deg, #8B5CF6 0%, #3B82F6 100%) !important;
+  color: #0A0C1C !important;
+  font-weight: 800 !important;
+}
+
+button.bg-brand-primary:hover:not([disabled]),
+button.brand-gradient:hover:not([disabled]) {
+  opacity: 0.95 !important;
+}
+
+button.bg-brand-primary:not([disabled]) svg,
+button.brand-gradient:not([disabled]) svg {
+  stroke: #0A0C1C !important;
+  fill: #0A0C1C !important;
+}
+
+.brand-gradient {
+  background: linear-gradient(135deg, #8B5CF6 0%, #3B82F6 100%);
+}
+
+.screen-border {
+  border: 4px solid var(--color-brand-surface-light);
+}
+
+/* Animations and scrollbars */
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(0.98); }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 3s infinite ease-in-out;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.4s ease-out both;
+}
+
+/* Soft splash on every app entry — gentle fade + scale, one pass */
+@keyframes alyo-splash-soft {
+  0% { opacity: 0; transform: scale(0.94); }
+  55% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.alyo-splash-soft {
+  animation: alyo-splash-soft 1.4s ease-in-out both;
+  transform-origin: center;
+}
+
+/* Cover: soft path dash drift + staggered footprint pulses */
+@keyframes alyo-path-dash {
+  to { stroke-dashoffset: -42; }
+}
+
+.alyo-path-dash {
+  animation: alyo-path-dash 2.4s linear infinite;
+}
+
+@keyframes alyo-step-pulse {
+  0%, 100% { opacity: 0.35; }
+  40% { opacity: 1; }
+  70% { opacity: 0.65; }
+}
+
+.alyo-step-pulse {
+  animation: alyo-step-pulse 1.8s ease-in-out infinite;
+}
+
+

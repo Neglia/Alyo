@@ -1,0 +1,16 @@
+---
+description: Memoria persistente Alyo — leer AGENTS.md y cargar contexto mínimo
+alwaysApply: true
+---
+
+# Memoria Alyo
+
+Antes de explorar el repo a ciegas:
+
+1. Leer `AGENTS.md` y `state/current.md`.
+2. Cargar solo archivos necesarios para la tarea (mapa + skills en `AGENTS.md`).
+3. No volcar historial de chat ni leer `node_modules/`.
+4. Decisiones → `decisions/` + índice `contexto/decisiones.md`.
+5. Al cerrar sesión importante → `skills/session-close.md`.
+
+Invariantes cortas: design system (`design.md` / `contexto/design.md`); tono coach (`message_tone.md`); badge GPS/demo honesto; cadence 5/6/8 min; TTS key solo server; no inventar tokens. Ship beta: `state/ship-beta-p0.md`.

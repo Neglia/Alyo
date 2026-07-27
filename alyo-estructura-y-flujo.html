@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Alyo — Estructura y flujo de datos</title>
+  <style>
+    :root {
+      --bg: #0f111a;
+      --panel: #1b1d2e;
+      --border: #2f3350;
+      --text: #e8eaf4;
+      --muted: #9aa0b8;
+      --accent: #7c8cff;
+      --accent2: #f70c5b;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --line: #4a5080;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% 0%, rgba(124, 140, 255, 0.12), transparent 50%),
+        radial-gradient(ellipse 60% 40% at 90% 10%, rgba(247, 12, 91, 0.08), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    .wrap { max-width: 1100px; margin: 0 auto; }
+
+    header {
+      margin-bottom: 2.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+    }
+
+    header h1 {
+      font-size: clamp(1.75rem, 4vw, 2.4rem);
+      margin: 0 0 0.4rem;
+      letter-spacing: -0.02em;
+      color: var(--accent);
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-family: system-ui, sans-serif;
+      font-size: 0.95rem;
+      max-width: 52ch;
+    }
+
+    section {
+      margin-bottom: 2.75rem;
+    }
+
+    h2 {
+      font-size: 1.15rem;
+      margin: 0 0 1rem;
+      font-family: system-ui, sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Tree */
+    .tree {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem 1.5rem;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.85rem;
+      overflow-x: auto;
+    }
+
+    .tree ul {
+      list-style: none;
+      margin: 0;
+      padding-left: 1.25rem;
+      border-left: 1px solid var(--line);
+    }
+
+    .tree > ul { padding-left: 0; border-left: none; }
+
+    .tree li {
+      margin: 0.35rem 0;
+      position: relative;
+    }
+
+    .tree .folder { color: var(--amber); }
+    .tree .file { color: var(--text); }
+    .tree .note {
+      color: var(--muted);
+      font-family: system-ui, sans-serif;
+      font-size: 0.78rem;
+      margin-left: 0.4rem;
+    }
+
+    /* Flow diagram */
+    .flow {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .flow-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 0.6rem;
+      justify-content: center;
+    }
+
+    .node {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.85rem 1rem;
+      min-width: 140px;
+      max-width: 200px;
+      flex: 1 1 140px;
+      font-family: system-ui, sans-serif;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .node:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .node .tag {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      margin-bottom: 0.4rem;
+    }
+
+    .tag.screen { background: rgba(124, 140, 255, 0.2); color: var(--accent); }
+    .tag.comp { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+    .tag.data { background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+    .tag.state { background: rgba(247, 12, 91, 0.15); color: #ff6b9d; }
+    .tag.store { background: rgba(154, 160, 184, 0.2); color: var(--muted); }
+
+    .node h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .node p {
+      margin: 0;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .arrow-down {
+      text-align: center;
+      color: var(--line);
+      font-family: system-ui, sans-serif;
+      font-size: 1.4rem;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .arrow-label {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    /* SVG data flow */
+    .diagram-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1rem;
+      overflow-x: auto;
+    }
+
+    svg.flow-svg {
+      display: block;
+      width: 100%;
+      min-width: 720px;
+      height: auto;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 1rem;
+      font-family: system-ui, sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .summary-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem 1.5rem;
+      font-family: system-ui, sans-serif;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .summary-box ol {
+      margin: 0;
+      padding-left: 1.2rem;
+    }
+
+    .summary-box li { margin: 0.45rem 0; }
+    .summary-box strong { color: var(--text); font-weight: 600; }
+
+    footer {
+      margin-top: 2rem;
+      font-family: system-ui, sans-serif;
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Alyo</h1>
+      <p>
+        Diagrama de estructura del proyecto y flujo de datos entre pantallas/componentes.
+        Archivo de referencia (no forma parte de la app). Abrilo en el navegador.
+      </p>
+    </header>
+
+    <section>
+      <h2>1. Estructura del proyecto</h2>
+      <div class="tree">
+        <ul>
+          <li><span class="folder">alyo-coach-de-fitness-emocional/</span>
+            <ul>
+              <li><span class="file">index.html</span><span class="note">entrypoint Vite</span></li>
+              <li><span class="file">package.json</span><span class="note">React 19 + Vite + Tailwind + Motion</span></li>
+              <li><span class="file">design.md / message_tone.md</span><span class="note">guías de tono y UI</span></li>
+              <li><span class="folder">src/</span>
+                <ul>
+                  <li><span class="file">main.tsx</span><span class="note">monta React</span></li>
+                  <li><span class="file">App.tsx</span><span class="note">estado global + navegación</span></li>
+                  <li><span class="file">types.ts</span><span class="note">MoodType, WorkoutSession, NotificationItem…</span></li>
+                  <li><span class="file">index.css</span></li>
+                  <li><span class="folder">data/</span>
+                    <ul>
+                      <li><span class="file">coachData.ts</span><span class="note">MOOD_OPTIONS + mensajes del coach (demo)</span></li>
+                    </ul>
+                  </li>
+                  <li><span class="folder">components/</span>
+                    <ul>
+                      <li><span class="file">InicioTab.tsx</span><span class="note">home / stats</span></li>
+                      <li><span class="file">MoodSelector.tsx</span><span class="note">elegir ánimo</span></li>
+                      <li><span class="file">ActiveWorkout.tsx</span><span class="note">sesión en vivo (stats simuladas)</span></li>
+                      <li><span class="file">WorkoutSummary.tsx</span><span class="note">cierre + guardar</span></li>
+                      <li><span class="file">MasTab.tsx</span><span class="note">perfil / config / historial</span></li>
+                      <li><span class="file">NotificationsPanel.tsx</span><span class="note">campana</span></li>
+                    </ul>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Flujo de pantallas (navegación)</h2>
+      <div class="flow">
+        <div class="flow-row">
+          <div class="node">
+            <span class="tag screen">Pantalla</span>
+            <h3>InicioTab</h3>
+            <p>Tab Inicio. Saludo, tip del día, resumen de sesiones guardadas. CTA → Entrenar.</p>
+          </div>
+          <div class="node">
+            <span class="tag screen">Overlay</span>
+            <h3>Más / MasTab</h3>
+            <p>Drawer: menú → Perfil, Config, Historial. Edita nombre, avatar, intervalos.</p>
+          </div>
+          <div class="node">
+            <span class="tag screen">Overlay</span>
+            <h3>NotificationsPanel</h3>
+            <p>Lista de notificaciones de ejemplo + CRUD local (leer/borrar).</p>
+          </div>
+        </div>
+
+        <div class="arrow-down">↓<span class="arrow-label">activeTab = 'entrenar'</span></div>
+
+        <div class="flow-row">
+          <div class="node" style="max-width:280px; flex:1 1 220px;">
+            <span class="tag screen">Pantalla</span>
+            <h3>MoodSelector</h3>
+            <p>Elige mood (MOOD_OPTIONS). Al confirmar → currentScreen = active_workout.</p>
+          </div>
+        </div>
+
+        <div class="arrow-down">↓<span class="arrow-label">selectedMood + onStart()</span></div>
+
+        <div class="flow-row">
+          <div class="node" style="max-width:280px; flex:1 1 220px;">
+            <span class="tag screen">Pantalla</span>
+            <h3>ActiveWorkout</h3>
+            <p>Timer + km + ritmo simulados. Mensajes del coach cada coachInterval. Stop → summary.</p>
+          </div>
+        </div>
+
+        <div class="arrow-down">↓<span class="arrow-label">onStop(stats) → workoutStats</span></div>
+
+        <div class="flow-row">
+          <div class="node" style="max-width:280px; flex:1 1 220px;">
+            <span class="tag screen">Pantalla</span>
+            <h3>WorkoutSummary</h3>
+            <p>Resumen + generateCoachSummary. Guardar → savedSessions + notificación nueva → vuelve a Inicio.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Flujo de datos (estado y ejemplo)</h2>
+      <div class="diagram-card">
+        <svg class="flow-svg" viewBox="0 0 980 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de flujo de datos">
+          <!-- Definitions -->
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+              <path d="M0,0 L8,3 L0,6 Z" fill="#7c8cff" />
+            </marker>
+            <marker id="arrowPink" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+              <path d="M0,0 L8,3 L0,6 Z" fill="#f70c5b" />
+            </marker>
+            <marker id="arrowGreen" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+              <path d="M0,0 L8,3 L0,6 Z" fill="#34d399" />
+            </marker>
+            <marker id="arrowAmber" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+              <path d="M0,0 L8,3 L0,6 Z" fill="#fbbf24" />
+            </marker>
+          </defs>
+
+          <!-- localStorage -->
+          <rect x="40" y="20" width="200" height="70" rx="12" fill="#242739" stroke="#9aa0b8" stroke-width="1.5"/>
+          <text x="140" y="48" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="11" font-weight="700">localStorage</text>
+          <text x="140" y="68" text-anchor="middle" fill="#e8eaf4" font-family="system-ui,sans-serif" font-size="10">sessions · notifs · settings</text>
+
+          <!-- coachData -->
+          <rect x="390" y="20" width="200" height="70" rx="12" fill="#242739" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="490" y="48" text-anchor="middle" fill="#fbbf24" font-family="system-ui,sans-serif" font-size="11" font-weight="700">coachData.ts</text>
+          <text x="490" y="68" text-anchor="middle" fill="#e8eaf4" font-family="system-ui,sans-serif" font-size="10">MOOD_OPTIONS · mensajes</text>
+
+          <!-- types -->
+          <rect x="740" y="20" width="200" height="70" rx="12" fill="#242739" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="840" y="48" text-anchor="middle" fill="#fbbf24" font-family="system-ui,sans-serif" font-size="11" font-weight="700">types.ts</text>
+          <text x="840" y="68" text-anchor="middle" fill="#e8eaf4" font-family="system-ui,sans-serif" font-size="10">contratos de datos</text>
+
+          <!-- App hub -->
+          <rect x="300" y="140" width="380" height="100" rx="16" fill="#1b1d2e" stroke="#7c8cff" stroke-width="2"/>
+          <text x="490" y="175" text-anchor="middle" fill="#7c8cff" font-family="system-ui,sans-serif" font-size="14" font-weight="700">App.tsx (hub de estado)</text>
+          <text x="490" y="198" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="11">userName · selectedMood · workoutStats</text>
+          <text x="490" y="216" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="11">savedSessions · notifications · coachInterval</text>
+          <text x="490" y="234" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="11">currentScreen · activeTab · activeSubView</text>
+
+          <!-- Arrows into App -->
+          <line x1="140" y1="90" x2="380" y2="140" stroke="#9aa0b8" stroke-width="1.5" marker-end="url(#arrow)" stroke-dasharray="4 3"/>
+          <line x1="490" y1="90" x2="490" y2="140" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrowAmber)"/>
+          <line x1="840" y1="90" x2="620" y2="145" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrowAmber)" stroke-dasharray="4 3"/>
+
+          <!-- Component boxes row -->
+          <rect x="30" y="320" width="140" height="80" rx="12" fill="#1b1d2e" stroke="#34d399" stroke-width="1.5"/>
+          <text x="100" y="352" text-anchor="middle" fill="#34d399" font-family="system-ui,sans-serif" font-size="11" font-weight="700">InicioTab</text>
+          <text x="100" y="372" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="9">lee sessions</text>
+          <text x="100" y="386" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="9">tips locales</text>
+
+          <rect x="190" y="320" width="140" height="80" rx="12" fill="#1b1d2e" stroke="#34d399" stroke-width="1.5"/>
+          <text x="260" y="352" text-anchor="middle" fill="#34d399" font-family="system-ui,sans-serif" font-size="11" font-weight="700">MoodSelector</text>
+          <text x="260" y="372" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="9">setSelectedMood</text>
+          <text x="260" y="386" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="9">MOOD_OPTIONS</text>
+
+          <rect x="350" y="320" width="140" height="80" rx="12" fill="#1b1d2e" stroke="#34d399" stroke-width="1.5"/>
+          <text x="420" y="352" text-anchor="middle" fill="#34d399" font-family="system-ui,sans-serif" font-size="11" font-weight="700">ActiveWorkout</text>
+          <text x="420" y="372" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="9">simula GPS/stats</text>
+          <text x="420" y="386" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="9">getAdaptiveCoachMsg</text>
+
+          <rect x="510" y="320" width="140" height="80" rx="12" fill="#1b1d2e" stroke="#34d399" stroke-width="1.5"/>
+          <text x="580" y="352" text-anchor="middle" fill="#34d399" font-family="system-ui,sans-serif" font-size="11" font-weight="700">WorkoutSummary</text>
+          <text x="580" y="372" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="9">generateCoachSummary</text>
+          <text x="580" y="386" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="9">onSave(session)</text>
+
+          <rect x="670" y="320" width="140" height="80" rx="12" fill="#1b1d2e" stroke="#34d399" stroke-width="1.5"/>
+          <text x="740" y="352" text-anchor="middle" fill="#34d399" font-family="system-ui,sans-serif" font-size="11" font-weight="700">MasTab</text>
+          <text x="740" y="372" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="9">perfil / config</text>
+          <text x="740" y="386" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="9">historial sessions</text>
+
+          <rect x="830" y="320" width="120" height="80" rx="12" fill="#1b1d2e" stroke="#34d399" stroke-width="1.5"/>
+          <text x="890" y="352" text-anchor="middle" fill="#34d399" font-family="system-ui,sans-serif" font-size="11" font-weight="700">Notifs</text>
+          <text x="890" y="372" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="9">lista demo</text>
+          <text x="890" y="386" text-anchor="middle" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="9">mark/delete</text>
+
+          <!-- Props down -->
+          <line x1="360" y1="240" x2="100" y2="320" stroke="#7c8cff" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <line x1="420" y1="240" x2="260" y2="320" stroke="#7c8cff" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <line x1="470" y1="240" x2="420" y2="320" stroke="#7c8cff" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <line x1="520" y1="240" x2="580" y2="320" stroke="#7c8cff" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <line x1="580" y1="240" x2="740" y2="320" stroke="#7c8cff" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <line x1="620" y1="240" x2="890" y2="320" stroke="#7c8cff" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Callback write-back -->
+          <path d="M580 400 C580 460, 490 460, 490 240" fill="none" stroke="#f70c5b" stroke-width="1.8" marker-end="url(#arrowPink)"/>
+          <text x="620" y="455" fill="#f70c5b" font-family="system-ui,sans-serif" font-size="10" font-weight="600">onSave → sessions + notif</text>
+
+          <path d="M420 400 C420 480, 200 480, 140 90" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowGreen)" stroke-dasharray="5 3"/>
+          <text x="250" y="500" fill="#34d399" font-family="system-ui,sans-serif" font-size="10">ActiveWorkout lee alyo_sessions (ejemplo semanal)</text>
+
+          <!-- Persist arrow -->
+          <path d="M300 180 C200 180, 160 140, 140 90" fill="none" stroke="#9aa0b8" stroke-width="1.5" marker-end="url(#arrow)" stroke-dasharray="4 3"/>
+          <text x="180" y="155" fill="#9aa0b8" font-family="system-ui,sans-serif" font-size="9">persist</text>
+        </svg>
+
+        <div class="legend">
+          <span><i class="dot" style="background:#7c8cff"></i> props / estado hacia componentes</span>
+          <span><i class="dot" style="background:#f70c5b"></i> callbacks que escriben estado</span>
+          <span><i class="dot" style="background:#fbbf24"></i> datos estáticos / tipos</span>
+          <span><i class="dot" style="background:#34d399"></i> lectura de ejemplo / simulación</span>
+          <span><i class="dot" style="background:#9aa0b8"></i> persistencia localStorage</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Recorrido de datos de ejemplo (paso a paso)</h2>
+      <div class="summary-box">
+        <ol>
+          <li><strong>Seed inicial:</strong> App carga preferencias (nombre del onboarding), avatar y (si hay) sesiones desde <code>localStorage</code>. Alyo es el coach; el nombre del usuario nunca es un hardcode demo.</li>
+          <li><strong>Inicio:</strong> InicioTab agrega tip del día (array local) y calcula stats a partir de <code>savedSessions</code>.</li>
+          <li><strong>Entrenar:</strong> MoodSelector toma <code>MOOD_OPTIONS</code>; el mood elegido vive en <code>selectedMood</code> en App.</li>
+          <li><strong>Sesión activa:</strong> ActiveWorkout inventa distancia/ritmo con el timer; arma un <code>CoachInput</code> (ánimo + rendimiento simulado + conteo de sesiones) y llama <code>getAdaptiveCoachMessage</code>.</li>
+          <li><strong>Cierre:</strong> stats vuelven a App → WorkoutSummary genera resumen → al guardar se crea un <code>WorkoutSession</code>, se agrega a <code>savedSessions</code>, se emite una notificación y todo se persiste.</li>
+        </ol>
+      </div>
+    </section>
+
+    <footer>
+      Generado como archivo de consulta · no modifica el código de Alyo
+    </footer>
+  </div>
+</body>
+</html>

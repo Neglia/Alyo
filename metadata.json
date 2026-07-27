@@ -1,0 +1,6 @@
+{
+  "name": "Alyo - Coach de Fitness Emocional",
+  "description": "Plataforma de coaching de fitness emocional nativa de IA, diseñada para acompañar tus entrenamientos con una voz humana, motivadora y empática en español rioplatense.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
