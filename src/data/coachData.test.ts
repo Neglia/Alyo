@@ -49,6 +49,18 @@ describe('getAdaptiveCoachMessage — prioridad de reglas', () => {
     assert.doesNotMatch(msg, /Récord personal/i);
   });
 
+  it('R2a primera sesión (sin historial) no suena a vuelta', () => {
+    const msg = getAdaptiveCoachMessage(
+      input({
+        estado_animo: 'normal',
+        momento: 'inicio',
+        rendimiento: { ...baseRendimiento(), dias_desde_ultima_sesion: null },
+      })
+    );
+    assert.match(msg, /primer|hábito|empez|salir|paso/i);
+    assert.doesNotMatch(msg, /volviste|parate|parada|de vuelta/i);
+  });
+
   it('R2 vuelta del parate en inicio tras ≥7 días', () => {
     const msg = getAdaptiveCoachMessage(
       input({

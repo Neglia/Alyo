@@ -7,19 +7,17 @@ import InicioTab from './components/InicioTab';
 import MasTab from './components/MasTab';
 import Onboarding from './components/Onboarding';
 import WelcomeFlow, { AlyoSplash } from './components/WelcomeFlow';
-import AuthScreen from './components/AuthScreen';
 import { NotificationsPanel } from './components/NotificationsPanel';
 import { Footprints, ArrowLeft, Home, Menu, Bell, Zap } from 'lucide-react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import {
   completeOnboarding,
-  DEFAULT_PREFERENCES,
   hasValidUserProfile,
   loadPreferences,
   resetOnboardingFromQuery,
   savePreferences,
 } from './data/preferences';
-import { activeUserKey, hasActiveSession, logoutUser } from './data/authStorage';
+import { activeUserKey, migrateScopedToUnscoped } from './data/authStorage';
 import { safeGetItem, safeSetItem } from './lib/safeStorage';
 
 function loadSessionsFromStorage(): WorkoutSession[] {
@@ -49,14 +47,12 @@ function loadAvatarFromStorage(): string {
 }
 
 export default function App() {
-  // Allow ?onboarding=1 (or ?fresh=1) to re-enter cover → onboarding / cuenta limpia.
+  // One-shot scoped→unscoped, then optional ?fresh=1 / ?onboarding=1.
+  migrateScopedToUnscoped();
   resetOnboardingFromQuery();
 
-  const [authed, setAuthed] = useState(() => hasActiveSession());
-  const [onboarded, setOnboarded] = useState(() => hasActiveSession() && hasValidUserProfile());
-  const [prefs, setPrefs] = useState<UserPreferences>(() =>
-    hasActiveSession() ? loadPreferences() : { ...DEFAULT_PREFERENCES }
-  );
+  const [onboarded, setOnboarded] = useState(() => hasValidUserProfile());
+  const [prefs, setPrefs] = useState<UserPreferences>(() => loadPreferences());
   const [welcomePhase, setWelcomePhase] = useState<'intro' | 'onboarding'>('intro');
   const [showSplash, setShowSplash] = useState(true);
 
@@ -96,14 +92,13 @@ export default function App() {
 
   // Notifications State & Logic
   const [notifications, setNotifications] = useState<NotificationItem[]>(() =>
-    hasActiveSession() ? loadNotificationsFromStorage() : []
+    loadNotificationsFromStorage()
   );
   const [showNotifications, setShowNotifications] = useState(false);
 
   useEffect(() => {
-    if (!authed) return;
     safeSetItem(activeUserKey('alyo_notifications_v2'), JSON.stringify(notifications));
-  }, [notifications, authed]);
+  }, [notifications]);
 
   const handleMarkAsRead = (id: string) => {
     setNotifications((prev) =>
@@ -123,18 +118,15 @@ export default function App() {
     setNotifications([]);
   };
 
-  const [userAvatar, setUserAvatar] = useState<string>(() =>
-    hasActiveSession() ? loadAvatarFromStorage() : ''
-  );
+  const [userAvatar, setUserAvatar] = useState<string>(() => loadAvatarFromStorage());
 
   useEffect(() => {
-    if (!authed) return;
     const result = safeSetItem(activeUserKey('alyo_userAvatar'), userAvatar);
     if (result === 'quota' && userAvatar) {
       console.warn('[Alyo] Avatar no cabe en almacenamiento; se omite la foto.');
       setUserAvatar('');
     }
-  }, [userAvatar, authed]);
+  }, [userAvatar]);
 
   // Stats from active workout
   const [workoutStats, setWorkoutStats] = useState({
@@ -145,13 +137,12 @@ export default function App() {
 
   // Saved workouts list
   const [savedSessions, setSavedSessions] = useState<WorkoutSession[]>(() =>
-    hasActiveSession() ? loadSessionsFromStorage() : []
+    loadSessionsFromStorage()
   );
 
   useEffect(() => {
-    if (!authed) return;
     safeSetItem(activeUserKey('alyo_sessions'), JSON.stringify(savedSessions));
-  }, [savedSessions, authed]);
+  }, [savedSessions]);
 
   const handleDeleteSession = (id: string) => {
     if (window.confirm("¿Seguro/a que querés borrar este entrenamiento de tu historial?")) {
@@ -192,34 +183,6 @@ export default function App() {
     setActiveTab('inicio');
   };
 
-  const hydrateAfterAuth = useCallback(() => {
-    setAuthed(true);
-    setPrefs(loadPreferences());
-    setOnboarded(hasValidUserProfile());
-    setWelcomePhase('intro');
-    setSavedSessions(loadSessionsFromStorage());
-    setNotifications(loadNotificationsFromStorage());
-    setUserAvatar(loadAvatarFromStorage());
-    setCurrentScreen('select_mood');
-    setActiveTab('inicio');
-  }, []);
-
-  const handleLogout = useCallback(() => {
-    logoutUser();
-    setAuthed(false);
-    setOnboarded(false);
-    setPrefs({ ...DEFAULT_PREFERENCES });
-    setWelcomePhase('intro');
-    setSavedSessions([]);
-    setNotifications([]);
-    setUserAvatar('');
-    setIsMasOpen(false);
-    setActiveSubView(null);
-    setShowNotifications(false);
-    setCurrentScreen('select_mood');
-    setActiveTab('inicio');
-  }, []);
-
   // Escape cierra overlays (drawer Más, abandonar sesión, notifs)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -254,7 +217,6 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [
     showSplash,
-    authed,
     onboarded,
     welcomePhase,
     currentScreen,
@@ -275,15 +237,6 @@ export default function App() {
           <>
             <main className="flex-1 flex flex-col overflow-y-auto w-full relative pt-2 pb-8 scrollbar-none" id="app-content-box">
               <AlyoSplash onDone={() => setShowSplash(false)} />
-            </main>
-            <div className="h-6 w-full flex items-center justify-center pb-2 flex-shrink-0 bg-[#1B1D2E] md:hidden" id="device-footer-indicator">
-              <div className="w-32 h-1 bg-zinc-800 rounded-full" />
-            </div>
-          </>
-        ) : !authed ? (
-          <>
-            <main className="flex-1 flex flex-col overflow-y-auto w-full relative pt-2 pb-8 scrollbar-none" id="app-content-box">
-              <AuthScreen onAuthSuccess={hydrateAfterAuth} />
             </main>
             <div className="h-6 w-full flex items-center justify-center pb-2 flex-shrink-0 bg-[#1B1D2E] md:hidden" id="device-footer-indicator">
               <div className="w-32 h-1 bg-zinc-800 rounded-full" />
@@ -444,7 +397,6 @@ export default function App() {
                     setActiveSubView(tab === 'menu' ? null : tab);
                   }}
                   onClose={() => setActiveSubView(null)}
-                  onLogout={handleLogout}
                 />
               ) : (
                 <>
@@ -605,7 +557,6 @@ export default function App() {
                 setIsMasOpen(false);
               }}
               onClose={() => setIsMasOpen(false)}
-              onLogout={handleLogout}
             />
           </div>
         </div>

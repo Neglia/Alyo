@@ -27,4 +27,4 @@ Clases: `bg-brand-primary`, `bg-brand-screen`, `bg-brand-surface`, `border-brand
 
 ## Forma del producto
 
-Splash tipográfico “Alyo” → cuenta demo (Crear/Ingresar) → cover (“Tu coach de aliento adaptativo”) → onboarding (gate) → shell con tabs Inicio / Entrenar / Más.
+Splash tipográfico “Alyo” → cover (“Tu coach de aliento adaptativo”) → onboarding (gate, solo primera vez) → shell con tabs Inicio / Entrenar / Más.

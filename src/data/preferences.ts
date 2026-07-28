@@ -7,7 +7,7 @@ import {
   WeeklyGoal,
 } from '../types';
 import { safeGetItem, safeSetItem } from '../lib/safeStorage';
-import { activeUserKey, clearAllAlyoStorage, getSessionEmail, scopedKey } from './authStorage';
+import { activeUserKey, clearAllAlyoStorage, migrateScopedToUnscoped } from './authStorage';
 
 export const PREFS_STORAGE_KEY = 'alyo_preferences';
 export const ONBOARDED_STORAGE_KEY = 'alyo_onboarded';
@@ -161,12 +161,14 @@ export function completeOnboarding(prefs: UserPreferences): void {
 
 /**
  * Demo helpers:
- * - `?fresh=1` limpia toda storage `alyo_*` (auth + datos) → splash → cuenta.
- * - `?onboarding=1` limpia el gate del usuario activo (o legacy) → cover/onboarding.
+ * - `?fresh=1` limpia toda storage `alyo_*` → splash → onboarding.
+ * - `?onboarding=1` limpia el gate del perfil local → cover/onboarding.
  * Saca el query de la URL para no re-resetear al refrescar.
  */
 export function resetOnboardingFromQuery(): boolean {
   try {
+    migrateScopedToUnscoped();
+
     const params = new URLSearchParams(window.location.search);
     const fresh = params.get('fresh') === '1';
     const onboarding = params.get('onboarding') === '1';
@@ -175,14 +177,8 @@ export function resetOnboardingFromQuery(): boolean {
     if (fresh) {
       clearAllAlyoStorage();
     } else {
-      const email = getSessionEmail();
-      if (email) {
-        localStorage.removeItem(scopedKey(ONBOARDED_STORAGE_KEY, email));
-        localStorage.removeItem(scopedKey(PREFS_STORAGE_KEY, email));
-      } else {
-        localStorage.removeItem(ONBOARDED_STORAGE_KEY);
-        localStorage.removeItem(PREFS_STORAGE_KEY);
-      }
+      localStorage.removeItem(ONBOARDED_STORAGE_KEY);
+      localStorage.removeItem(PREFS_STORAGE_KEY);
       localStorage.removeItem('alyo_userName');
     }
 

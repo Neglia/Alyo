@@ -44,7 +44,6 @@ interface MasTabProps {
   subTab: 'menu' | 'perfil' | 'plan' | 'config' | 'historial';
   setSubTab: (tab: 'menu' | 'perfil' | 'plan' | 'config' | 'historial') => void;
   onClose: () => void;
-  onLogout: () => void;
 }
 
 export default function MasTab({
@@ -68,7 +67,6 @@ export default function MasTab({
   subTab,
   setSubTab,
   onClose,
-  onLogout,
 }: MasTabProps) {
   const [tempProfileName, setTempProfileName] = useState(userName);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -667,20 +665,13 @@ export default function MasTab({
 
             <div>
               <span className="text-xs font-bold text-zinc-500 uppercase tracking-widest block mb-2 px-0.5">
-                Cuenta
+                Datos
               </span>
-              <div className="p-4 rounded-2xl bg-brand-surface border border-brand-surface-light flex flex-col gap-3">
+              <div className="p-4 rounded-2xl bg-brand-surface border border-brand-surface-light">
                 <p className="text-[11px] text-zinc-500 font-medium leading-relaxed">
-                  Por ahora tus datos viven en este dispositivo. Cerrar sesión no borra tu historial
-                  local; solo te pide ingresar de nuevo.
+                  Por ahora tus datos viven en este dispositivo. No hay cuenta en la nube ni sync
+                  entre celulares.
                 </p>
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  className="w-full py-3 rounded-full border border-brand-surface-light hover:border-brand-primary/40 text-xs font-extrabold text-white transition-all cursor-pointer active:scale-[0.98]"
-                >
-                  Cerrar sesión
-                </button>
               </div>
             </div>
           </div>

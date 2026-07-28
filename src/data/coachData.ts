@@ -18,7 +18,7 @@ export const MOOD_OPTIONS: MoodOption[] = [
     type: 'normal',
     label: 'Normal',
     iconName: 'Smile',
-    description: 'Tranqui, paso a paso. Venimos joya, disfrutá de mover el cuerpo.',
+    description: 'Tranqui, paso a paso. Disfrutá de mover el cuerpo.',
     color: 'from-blue-500 to-indigo-500',
   },
   {
@@ -127,9 +127,27 @@ export function getAdaptiveCoachMessage(input: CoachInput): string {
     return finish(getRandomElement(messages));
   }
 
-  // Rule 2: Vuelta del parate (dias_desde_ultima_sesion >= 7 and momento = inicio)
+  // Rule 2a: Primera sesión (sin historial + momento = inicio)
+  // Habit-start tone — never "volviste" / "parate" / "de vuelta".
+  if (dias_desde_ultima_sesion === null && momento === 'inicio') {
+    const messages = [
+      "No hace falta una sesión perfecta. Con salir ya estás armando el hábito.",
+      "Hoy es el primer paso. Alcanza con empezar, sin pedirte más.",
+      "Arrancás el hábito acá. Un paso a la vez alcanza.",
+      "Primera salida. El objetivo es solo estar en movimiento.",
+      "Empezás acá. Salir ya suma; el resto se arma con el tiempo.",
+      "Primer paso del hábito. Sin presión de historial: solo moverte.",
+    ];
+    return finish(getRandomElement(messages));
+  }
+
+  // Rule 2: Vuelta del parate (≥1 sesión previa, ≥7 días, momento = inicio)
   // Welcome back without guilt, celebrate the return.
-  if (dias_desde_ultima_sesion >= 7 && momento === 'inicio') {
+  if (
+    dias_desde_ultima_sesion !== null &&
+    dias_desde_ultima_sesion >= 7 &&
+    momento === 'inicio'
+  ) {
     const messages = [
       "Volviste, y eso es lo único que importa. Las rachas se cortan, los hábitos se retoman.",
       "El parate no borra lo que construiste. Hoy lo acabás de demostrar.",
@@ -266,10 +284,10 @@ export function getAdaptiveCoachMessage(input: CoachInput): string {
     },
     normal: {
       inicio: [
-        "Un día más que se entrena. Paso a paso, buscando la constancia.",
-        "Acá estamos de nuevo. No hace falta que sea perfecto, solo hace falta arrancar.",
-        "Otra salida. Alcanza con empezar.",
-        "De nuevo acá. Paso a paso, sin épica.",
+        "Un día para entrenar. Paso a paso, buscando la constancia.",
+        "Acá estamos. No hace falta que sea perfecto, solo hace falta arrancar.",
+        "Alcanza con empezar. El resto se arma con el tiempo.",
+        "Paso a paso, sin épica. Hoy el objetivo es salir.",
       ],
       durante: [
         "Un día más que cumplís. Así se construye el hábito: sin épica, con constancia.",
@@ -279,7 +297,7 @@ export function getAdaptiveCoachMessage(input: CoachInput): string {
       ],
       cierre: [
         "No hace falta que sea el mejor entrenamiento de tu vida, hace falta que exista. Y acá estás.",
-        "Sesión completa. El vos de hace un mes no se creería esto.",
+        "Sesión completa. Así se ve alguien que eligió salir.",
         "Sesión hecha. Así se arma el hábito.",
         "Existió y se guardó. Eso alcanza.",
       ],

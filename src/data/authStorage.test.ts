@@ -1,96 +1,92 @@
 /**
- * Auth demo + migración legacy.
+ * Storage helpers for single local profile + scoped→unscoped migrate.
  * Run: npm test
  */
-import { describe, it, beforeEach } from 'node:test';
+import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-type Store = Map<string, string>;
+const memory = new Map<string, string>();
 
-function installMemoryStorage(): Store {
-  const store: Store = new Map();
-  const memory = {
+function installLocalStorageMock() {
+  const store: Storage = {
     get length() {
-      return store.size;
-    },
-    key(i: number) {
-      return [...store.keys()][i] ?? null;
-    },
-    getItem(k: string) {
-      return store.has(k) ? store.get(k)! : null;
-    },
-    setItem(k: string, v: string) {
-      store.set(k, String(v));
-    },
-    removeItem(k: string) {
-      store.delete(k);
+      return memory.size;
     },
     clear() {
-      store.clear();
+      memory.clear();
+    },
+    getItem(key: string) {
+      return memory.has(key) ? memory.get(key)! : null;
+    },
+    key(index: number) {
+      return [...memory.keys()][index] ?? null;
+    },
+    removeItem(key: string) {
+      memory.delete(key);
+    },
+    setItem(key: string, value: string) {
+      memory.set(key, String(value));
     },
   };
-  (globalThis as { localStorage: typeof memory }).localStorage = memory;
-  return store;
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: store,
+    configurable: true,
+    writable: true,
+  });
 }
 
-describe('authStorage — cuenta simulada', () => {
+describe('authStorage — perfil local único', () => {
   beforeEach(() => {
-    installMemoryStorage();
+    memory.clear();
+    installLocalStorageMock();
   });
 
-  it('register → session + login round-trip', async () => {
-    const {
-      registerUser,
-      loginUser,
-      logoutUser,
-      hasActiveSession,
-      getSessionEmail,
-      clearAllAlyoStorage,
-    } = await import('./authStorage.ts');
+  afterEach(() => {
+    memory.clear();
+  });
+
+  it('activeUserKey siempre es unscoped', async () => {
+    const { activeUserKey } = await import('./authStorage.ts');
+    assert.equal(activeUserKey('alyo_preferences'), 'alyo_preferences');
+    assert.equal(activeUserKey('alyo_sessions'), 'alyo_sessions');
+  });
+
+  it('migrateScopedToUnscoped copia desde email de sesión legacy', async () => {
+    const { migrateScopedToUnscoped, scopedKey } = await import('./authStorage.ts');
+    const email = 'demo@alyo.app';
+    localStorage.setItem('alyo_session', JSON.stringify({ email }));
+    localStorage.setItem(scopedKey('alyo_preferences', email), JSON.stringify({ userName: 'Agus' }));
+    localStorage.setItem(scopedKey('alyo_onboarded', email), 'true');
+    localStorage.setItem(scopedKey('alyo_sessions', email), '[]');
+
+    migrateScopedToUnscoped();
+
+    assert.ok(localStorage.getItem('alyo_preferences'));
+    assert.equal(localStorage.getItem('alyo_onboarded'), 'true');
+    assert.equal(localStorage.getItem('alyo_sessions'), '[]');
+    assert.equal(JSON.parse(localStorage.getItem('alyo_preferences')!).userName, 'Agus');
+  });
+
+  it('migrateScopedToUnscoped no pisa unscoped existente', async () => {
+    const { migrateScopedToUnscoped, scopedKey } = await import('./authStorage.ts');
+    localStorage.setItem('alyo_preferences', JSON.stringify({ userName: 'Keep' }));
+    localStorage.setItem(scopedKey('alyo_preferences', 'other@test.com'), JSON.stringify({ userName: 'Other' }));
+
+    migrateScopedToUnscoped();
+
+    assert.equal(JSON.parse(localStorage.getItem('alyo_preferences')!).userName, 'Keep');
+  });
+
+  it('clearAllAlyoStorage borra todo alyo_*', async () => {
+    const { clearAllAlyoStorage } = await import('./authStorage.ts');
+    localStorage.setItem('alyo_preferences', '{}');
+    localStorage.setItem('alyo_users', '{}');
+    localStorage.setItem('other_key', '1');
 
     clearAllAlyoStorage();
-    const created = registerUser('Demo@Alyo.app', 'demo1');
-    assert.equal(created.ok, true);
-    assert.equal(getSessionEmail(), 'demo@alyo.app');
-    assert.equal(hasActiveSession(), true);
 
-    logoutUser();
-    assert.equal(hasActiveSession(), false);
-
-    const bad = loginUser('demo@alyo.app', 'wrong');
-    assert.equal(bad.ok, false);
-
-    const ok = loginUser('demo@alyo.app', 'demo1');
-    assert.equal(ok.ok, true);
-    assert.equal(hasActiveSession(), true);
-  });
-
-  it('migrateLegacyToUser copia prefs/onboarded sin namespace', async () => {
-    const { migrateLegacyToUser, scopedKey, getSessionEmail, setSession } = await import(
-      './authStorage.ts'
-    );
-
-    localStorage.setItem('alyo_preferences', JSON.stringify({ userName: 'Agus', weeklyGoal: 3 }));
-    localStorage.setItem('alyo_onboarded', 'true');
-    localStorage.setItem('alyo_sessions', JSON.stringify([{ id: '1' }]));
-
-    migrateLegacyToUser('agus@test.com');
-    setSession('agus@test.com');
-
-    assert.ok(localStorage.getItem(scopedKey('alyo_preferences', 'agus@test.com')));
-    assert.equal(localStorage.getItem(scopedKey('alyo_onboarded', 'agus@test.com')), 'true');
-    assert.ok(localStorage.getItem(scopedKey('alyo_sessions', 'agus@test.com')));
-    assert.equal(getSessionEmail(), 'agus@test.com');
-  });
-
-  it('no sobrescribe datos ya namespaced', async () => {
-    const { migrateLegacyToUser, scopedKey } = await import('./authStorage.ts');
-    const email = 'keep@test.com';
-    localStorage.setItem(scopedKey('alyo_preferences', email), JSON.stringify({ userName: 'Keep' }));
-    localStorage.setItem('alyo_preferences', JSON.stringify({ userName: 'Legacy' }));
-
-    migrateLegacyToUser(email);
-    const kept = JSON.parse(localStorage.getItem(scopedKey('alyo_preferences', email))!);
-    assert.equal(kept.userName, 'Keep');
+    assert.equal(localStorage.getItem('alyo_preferences'), null);
+    assert.equal(localStorage.getItem('alyo_users'), null);
+    assert.equal(localStorage.getItem('other_key'), '1');
   });
 });

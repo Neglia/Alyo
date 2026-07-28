@@ -1,156 +1,82 @@
 import { safeGetItem, safeSetItem } from '../lib/safeStorage';
 
+/** Legacy keys from the simulated-account era; cleared after one-shot migrate. */
 export const USERS_STORAGE_KEY = 'alyo_users';
 export const SESSION_STORAGE_KEY = 'alyo_session';
 
-export type AlyoUserRecord = {
-  email: string;
-  /** Demo only — plaintext on device. Never send to a server. */
-  password: string;
-  createdAt: string;
-};
+const PROFILE_BASES = [
+  'alyo_preferences',
+  'alyo_onboarded',
+  'alyo_sessions',
+  'alyo_userAvatar',
+  'alyo_notifications_v2',
+] as const;
 
-export type AuthResult = { ok: true; email: string } | { ok: false; error: string };
-
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
+/** Single local profile — always the unscoped key. */
+export function activeUserKey(base: string): string {
+  return base;
 }
 
 export function scopedKey(base: string, email: string): string {
-  return `${base}__${normalizeEmail(email)}`;
+  return `${base}__${email.trim().toLowerCase()}`;
 }
 
-/** Key for the active session user, or the legacy unscoped key if logged out. */
-export function activeUserKey(base: string): string {
-  const email = getSessionEmail();
-  return email ? scopedKey(base, email) : base;
-}
-
-export function getSessionEmail(): string | null {
+function getLegacySessionEmail(): string | null {
   try {
     const raw = safeGetItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { email?: unknown };
     if (typeof parsed?.email !== 'string' || !parsed.email.trim()) return null;
-    return normalizeEmail(parsed.email);
+    return parsed.email.trim().toLowerCase();
   } catch {
     return null;
   }
 }
 
-export function hasActiveSession(): boolean {
-  return getSessionEmail() !== null;
-}
-
-export function setSession(email: string): void {
-  safeSetItem(SESSION_STORAGE_KEY, JSON.stringify({ email: normalizeEmail(email) }));
-}
-
-export function clearSession(): void {
+function listScopedEmailsForBase(base: string): string[] {
+  const prefix = `${base}__`;
+  const emails: string[] = [];
   try {
-    localStorage.removeItem(SESSION_STORAGE_KEY);
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(prefix)) {
+        emails.push(k.slice(prefix.length));
+      }
+    }
   } catch {
     // ignore
   }
-}
-
-function loadUsers(): Record<string, AlyoUserRecord> {
-  try {
-    const raw = safeGetItem(USERS_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, AlyoUserRecord>;
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveUsers(users: Record<string, AlyoUserRecord>): void {
-  safeSetItem(USERS_STORAGE_KEY, JSON.stringify(users));
-}
-
-function validateEmail(email: string): string | null {
-  const e = normalizeEmail(email);
-  if (e.length < 5 || !e.includes('@') || !e.includes('.')) {
-    return 'Ingresá un email válido.';
-  }
-  return null;
-}
-
-function validatePassword(password: string): string | null {
-  if (password.length < 4) {
-    return 'La contraseña necesita al menos 4 caracteres.';
-  }
-  return null;
+  return emails;
 }
 
 /**
- * If this user has no namespaced prefs yet, copy legacy unscoped keys onto them.
- * Runs once per first login/register that finds legacy data.
+ * One-shot: copy namespaced demo-account keys onto unscoped profile keys.
+ * Prefer the email in `alyo_session` if present; else the first scoped prefs found.
+ * Idempotent when unscoped prefs or onboarded already exist.
  */
-export function migrateLegacyToUser(email: string): void {
-  const e = normalizeEmail(email);
-  const prefsScoped = scopedKey('alyo_preferences', e);
-  if (safeGetItem(prefsScoped)) return;
+export function migrateScopedToUnscoped(): void {
+  if (safeGetItem('alyo_preferences') || safeGetItem('alyo_onboarded') === 'true') {
+    return;
+  }
 
-  const pairs: Array<[string, string]> = [
-    ['alyo_preferences', prefsScoped],
-    ['alyo_onboarded', scopedKey('alyo_onboarded', e)],
-    ['alyo_sessions', scopedKey('alyo_sessions', e)],
-    ['alyo_userAvatar', scopedKey('alyo_userAvatar', e)],
-    ['alyo_notifications_v2', scopedKey('alyo_notifications_v2', e)],
-  ];
+  const sessionEmail = getLegacySessionEmail();
+  let email = sessionEmail;
 
-  for (const [legacy, scoped] of pairs) {
-    const value = safeGetItem(legacy);
-    if (value != null && safeGetItem(scoped) == null) {
-      safeSetItem(scoped, value);
+  if (!email) {
+    const fromPrefs = listScopedEmailsForBase('alyo_preferences');
+    const fromOnboarded = listScopedEmailsForBase('alyo_onboarded');
+    email = fromPrefs[0] ?? fromOnboarded[0] ?? null;
+  }
+
+  if (!email) return;
+
+  for (const base of PROFILE_BASES) {
+    const scoped = scopedKey(base, email);
+    const value = safeGetItem(scoped);
+    if (value != null && safeGetItem(base) == null) {
+      safeSetItem(base, value);
     }
   }
-}
-
-export function registerUser(email: string, password: string): AuthResult {
-  const emailError = validateEmail(email);
-  if (emailError) return { ok: false, error: emailError };
-  const passwordError = validatePassword(password);
-  if (passwordError) return { ok: false, error: passwordError };
-
-  const e = normalizeEmail(email);
-  const users = loadUsers();
-  if (users[e]) {
-    return { ok: false, error: 'Ya hay una cuenta con ese email. Probá ingresar.' };
-  }
-
-  users[e] = {
-    email: e,
-    password,
-    createdAt: new Date().toISOString(),
-  };
-  saveUsers(users);
-  migrateLegacyToUser(e);
-  setSession(e);
-  return { ok: true, email: e };
-}
-
-export function loginUser(email: string, password: string): AuthResult {
-  const emailError = validateEmail(email);
-  if (emailError) return { ok: false, error: emailError };
-  if (!password) return { ok: false, error: 'Ingresá tu contraseña.' };
-
-  const e = normalizeEmail(email);
-  const users = loadUsers();
-  const user = users[e];
-  if (!user || user.password !== password) {
-    return { ok: false, error: 'Email o contraseña incorrectos.' };
-  }
-
-  migrateLegacyToUser(e);
-  setSession(e);
-  return { ok: true, email: e };
-}
-
-export function logoutUser(): void {
-  clearSession();
 }
 
 /** Wipe every `alyo_*` key (demo reset / `?fresh=1`). */

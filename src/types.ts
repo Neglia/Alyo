@@ -33,7 +33,8 @@ export interface CoachRendimiento {
   record_personal: boolean;
   sesiones_semana: number;
   meta_semanal: number;
-  dias_desde_ultima_sesion: number;
+  /** Days since last saved session; `null` = no history (first session). */
+  dias_desde_ultima_sesion: number | null;
   duracion_vs_plan: 'completa' | 'corta' | null;
 }
 

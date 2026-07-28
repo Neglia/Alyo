@@ -32,8 +32,8 @@ Coach de fitness emocional (prototipo de curso). UI móvil: ánimo → sesión c
 - **Cadencia aliento**: 5 / 6 / 8 min (`coachInterval` 300/360/480). No volver a intervalos de segundos.
 - **8 reglas de prioridad** del coach (molestias > vuelta > récord > meta > sesión corta > empuje > día suave > base). Ver `message_tone.md`.
 - **Demo honest**: badge fiel al modo (GPS activo vs “Modo demo · métricas simuladas”); sin notificaciones inventadas; sin mentir métricas.
-- **Auth gate (demo local)**: sin `alyo_session` → pantalla Crear/Ingresar post-splash. Datos en este dispositivo; sin sync cloud.
-- **Onboarding gate**: sin perfil válido (`alyo_onboarded__email` + nombre ≥2 chars) no entra al shell. Splash en cada apertura.
+- **Sin cuenta demo (MVP curso)**: un perfil local; sin Crear/Ingresar. Datos en este dispositivo; sin sync cloud.
+- **Onboarding gate**: sin perfil válido (`alyo_onboarded` + nombre ≥2 chars) no entra al shell. Splash en cada apertura. Onboarding una sola vez (no por conteo de sesiones).
 - **Nombre "Pau"** = basura legacy → tratar como sin nombre / re-onboard.
 - **Éxito de producto**: constancia (ej. 3×/semana), no cantidad de mensajes ni sesiones largas.
 
@@ -57,9 +57,9 @@ Coach de fitness emocional (prototipo de curso). UI móvil: ánimo → sesión c
 
 | Tarea | Archivos |
 |-------|----------|
-| Navegación / gate | `src/App.tsx` (splash → auth → onboarding → shell) |
-| Cuenta demo | `src/data/authStorage.ts`, `src/components/AuthScreen.tsx` |
-| Prefs / storage | `src/data/preferences.ts`, `src/types.ts` (keys namespaced por email) |
+| Navegación / gate | `src/App.tsx` (splash → onboarding → shell) |
+| Storage / migrate | `src/data/authStorage.ts` (`activeUserKey`, `migrateScopedToUnscoped`, `clearAllAlyoStorage`) |
+| Prefs / storage | `src/data/preferences.ts`, `src/types.ts` (perfil local sin namespace) |
 | Coach messages | `src/data/coachData.ts`, `message_tone.md` |
 | Stats semana/PR | `src/data/sessionStats.ts` |
 | Sesión activa | `src/components/ActiveWorkout.tsx` |
@@ -76,7 +76,7 @@ Coach de fitness emocional (prototipo de curso). UI móvil: ánimo → sesión c
 
 ## Keys localStorage
 
-`alyo_users` · `alyo_session` · por usuario: `alyo_preferences__{email}` · `alyo_onboarded__{email}` · `alyo_sessions__{email}` · `alyo_notifications_v2__{email}` · `alyo_userAvatar__{email}` · legacy sin namespace (migración al primer login) · sync suelto: `alyo_userName`, `alyo_voiceEnabled`, `alyo_coachInterval`
+`alyo_preferences` · `alyo_onboarded` · `alyo_sessions` · `alyo_notifications_v2` · `alyo_userAvatar` · sync suelto: `alyo_userName`, `alyo_voiceEnabled`, `alyo_coachInterval` · legacy scoped `alyo_*__email` (migración one-shot a unscoped)
 
 ## Routing de skills
 
@@ -85,7 +85,7 @@ Coach de fitness emocional (prototipo de curso). UI móvil: ánimo → sesión c
 | Cambiar/proponer copy del coach | `skills/coach-copy.md` |
 | UI / componentes / tokens | `skills/ui-design-system.md` |
 | Cerrar sesión de trabajo con el agente | `skills/session-close.md` |
-| Prefs / onboarding / storage / auth demo | `skills/prefs-storage.md` |
+| Prefs / onboarding / storage | `skills/prefs-storage.md` |
 
 Si no hay skill: hacer la tarea y, si el procedimiento se repite, crear skill corto.
 

@@ -63,13 +63,16 @@ export function countSessionsThisWeek(sessions: WorkoutSession[], now = new Date
 
 /**
  * Whole days since the most recent saved session.
- * Returns a high number (e.g. 8) when there is no history → "vuelta del parate".
+ * Returns `null` when there is no history (first session — not "vuelta del parate").
  */
-export function daysSinceLastSession(sessions: WorkoutSession[], now = new Date()): number {
+export function daysSinceLastSession(
+  sessions: WorkoutSession[],
+  now = new Date()
+): number | null {
   const stamps = sessions
     .map(sessionTimestamp)
     .filter((t): t is number => t !== null);
-  if (stamps.length === 0) return 8;
+  if (stamps.length === 0) return null;
   const latest = Math.max(...stamps);
   const diffMs = now.getTime() - latest;
   return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));

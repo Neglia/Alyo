@@ -17,5 +17,6 @@
 | Desktop “roto” | Frame móvil intencional | No convertir a layout desktop ancho |
 | Contar semana con `date` string | Formato display ≠ timestamp | Usar `completedAt` + `startOfWeek` lunes |
 | Romper MasTab al editar perfil | Handlers avatar/save frágiles | Editar con cuidado; verificar `handleAvatarChange`/`handleSaveProfile` |
-| Prefs “desaparecen” tras auth | Keys ahora namespaced por email | Migración en `migrateLegacyToUser`; no leer solo `alyo_preferences` |
-| `?fresh=1` no limpia cuenta | Antes solo onboarded/prefs | `clearAllAlyoStorage()` borra todo `alyo_*` incl. users/session |
+| Prefs solo en `alyo_*__email` | Era de cuenta demo namespaced | `migrateScopedToUnscoped()` al boot; keys canónicas sin namespace |
+| `?fresh=1` no limpia todo | Antes solo onboarded/prefs | `clearAllAlyoStorage()` borra todo `alyo_*` |
+| Primera sesión dice “Volviste” | `daysSinceLastSession([])` devolvía 8 → Rule 2 | Vacío → `null`; pool primera sesión en inicio |

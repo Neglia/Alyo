@@ -10,7 +10,8 @@ ADRs en `decisions/`. Abrir solo el relevante.
 | 2026-07-25 | [gps-session](../decisions/2026-07-25-gps-session.md) | GPS P1 + fallback demo honesto; wake lock; sin mapa |
 | 2026-07-25 | [tts-elevenlabs](../decisions/2026-07-25-tts-elevenlabs.md) | Proxy ElevenLabs → Web Speech; key solo server |
 | 2026-07-25 | [no-gemini-runtime](../decisions/2026-07-25-no-gemini-runtime.md) | Quitar `@google/genai`; coach solo reglas locales |
-| 2026-07-25 | [simulated-account](../decisions/2026-07-25-simulated-account.md) | Cuenta demo local; keys namespaced; sin sync cloud |
+| 2026-07-25 | [simulated-account](../decisions/2026-07-25-simulated-account.md) | ~~Cuenta demo local~~ → supersedida |
+| 2026-07-28 | [no-auth-mvp](../decisions/2026-07-28-no-auth-mvp.md) | Sin cuenta demo; splash → onboarding → shell; perfil local único |
 
 Producto curso (4D): [`ficha4d.md`](ficha4d.md)  
 Diseño: [`design.md`](design.md) · Tono: [`message_tone.md`](message_tone.md)

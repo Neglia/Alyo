@@ -1,6 +1,6 @@
 # Estado actual — Alyo
 
-**Actualizado:** 2026-07-25
+**Actualizado:** 2026-07-28
 
 ## Hecho (P0 + P1 sesión)
 
@@ -21,7 +21,8 @@
 - [x] A11y pass: `prefers-reduced-motion`, focus-visible, Escape en overlays
 - [x] Tests coach (`npm test` → `coachData.test.ts`)
 - [x] Sin Gemini runtime (dep removida; ADR 2026-07-25)
-- [x] Cuenta simulada local: splash → auth → onboarding → shell; logout conserva datos (`authStorage`, ADR simulated-account)
+- [x] Sin cuenta demo: splash → onboarding (perfil) → shell; perfil local único (ADR 2026-07-28)
+- [x] Coach: 0 sesiones = tono “empezar hábito”, no “volviste” (historial vacío ≠ Rule 2)
 
 ## Pendiente — beta (P0 ship)
 
@@ -35,7 +36,7 @@ Prioridad inmediata:
 ## Pendiente — producción real (P1+)
 
 - Hosting HTTPS + proxy TTS con límites
-- Sync entre celulares o export/import (cuenta demo es solo local)
+- Sync entre celulares o export/import (hoy perfil solo local)
 - Loop constancia (reenganche; no push inventado sin ADR)
 - Mapa/track opcional; background tracking (web limitado)
 - Telemetría de hábito (funnel → 3×/semana)

@@ -1,7 +1,7 @@
 # ADR: Cuenta simulada local (demo day)
 
 **Fecha:** 2026-07-25  
-**Estado:** aceptada
+**Estado:** supersedida por [2026-07-28-no-auth-mvp](2026-07-28-no-auth-mvp.md)
 
 ## Contexto
 
