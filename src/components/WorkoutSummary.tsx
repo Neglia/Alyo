@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { MoodType, WorkoutSession, UserPreferences } from '../types';
 import { MOOD_OPTIONS, generateCoachSummary } from '../data/coachData';
 import { Award, Calendar, Clock, TrendingUp, RefreshCw, Trash2, Check, ChevronRight, Share2, Zap, Smile, BatteryLow, Activity, Sparkles, ShieldAlert, Dumbbell, ThumbsUp, ThumbsDown } from 'lucide-react';
+import happy2019Svg from '../assets/happy-2019.svg?raw';
 
 const MoodIconMap: Record<string, React.ComponentType<any>> = {
   Zap,
@@ -183,16 +184,14 @@ export default function WorkoutSummary({
       </div>
 
       {/* Celebration Header */}
-      <div className="text-center mt-6 mb-6 relative z-10 flex flex-col items-center">
-        <div className="w-full max-w-[200px] mx-auto mb-4" aria-hidden="true">
-          <img
-            src="/illustrations/well-done.svg"
-            alt=""
-            className="w-full h-auto max-h-[150px] object-contain select-none pointer-events-none"
-            draggable={false}
-          />
-        </div>
-        <h2 className="text-3xl font-extrabold tracking-tight text-white mb-2">
+      <div className="text-center mt-2 mb-5 relative z-10 flex flex-col items-center">
+        {/* Happy 2019 (unDraw) — inline para animar el check */}
+        <div
+          className="alyo-summary-illu w-full max-w-[255px] mx-auto mb-0 select-none pointer-events-none [&_svg]:w-full [&_svg]:h-auto [&_svg]:max-h-[190px] [&_svg]:block [&_svg]:overflow-visible"
+          aria-hidden="true"
+          dangerouslySetInnerHTML={{ __html: happy2019Svg }}
+        />
+        <h2 className="text-3xl font-extrabold tracking-tight text-white mb-2 -mt-1">
           ¡Muy bien!
         </h2>
         <p className="text-sm text-zinc-400">

@@ -36,11 +36,11 @@ export function AlyoSplash({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** Cover illustration — Fitness Stats (unDraw), primary + shorts #3F446D. */
+/** Cover illustration — Fitness Stats (unDraw), board behind runner. */
 function PathIllustration() {
   return (
     <div
-      className="relative w-[220px] h-[180px] mx-auto flex items-center justify-center"
+      className="relative w-[240px] h-[190px] mx-auto flex items-center justify-center"
       aria-hidden="true"
     >
       <img
@@ -66,10 +66,10 @@ export default function WelcomeFlow({ onStartOnboarding }: WelcomeFlowProps) {
         <PathIllustration />
 
         <h1 className="mt-8 text-[28px] leading-[34px] font-extrabold tracking-tight text-white max-w-[18ch]">
-          Tu coach de aliento adaptativo
+          Aliento a tu medida
         </h1>
         <p className="mt-3 text-sm text-zinc-400 font-medium leading-relaxed max-w-[28ch]">
-          Se adapta a cómo te sentís y te acompaña mientras caminás o corrés.
+          Alyo se adapta a cómo te sentís y te acompaña mientras caminás o corrés.
         </p>
       </div>
 
