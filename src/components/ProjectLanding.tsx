@@ -193,7 +193,7 @@ function SlideProducto() {
       <p className="text-base sm:text-xl text-brand-text-muted mb-5 sm:mb-8 max-w-2xl leading-relaxed">
         Aliento adaptativo, sin culpa: del ánimo a la sesión en menos de un minuto.
       </p>
-      <ol className="space-y-3 sm:space-y-5 text-sm sm:text-lg md:text-xl text-brand-text-main leading-snug list-none">
+      <ol className="space-y-3 sm:space-y-5 text-sm sm:text-lg md:text-xl text-brand-text-main leading-snug list-none mb-5 sm:mb-7">
         {PRODUCT_STEPS.map((step, i) => (
           <li key={step.title} className="flex gap-2.5 sm:gap-3">
             <span className="font-semibold text-brand-primary shrink-0">{i + 1}.</span>
@@ -203,6 +203,10 @@ function SlideProducto() {
           </li>
         ))}
       </ol>
+      <p className="text-sm sm:text-lg text-brand-text-muted leading-relaxed max-w-2xl">
+        En sesión: voz del coach vía ElevenLabs (API TTS) y GPS funcional para métricas reales, con
+        fallback a modo demo.
+      </p>
     </SlideShell>
   );
 }
@@ -355,16 +359,33 @@ function SlideBalance() {
           <dd className="text-brand-text-main">Adaptación de mensajes al ánimo.</dd>
         </div>
         <div>
-          <dt className="font-bold text-brand-primary mb-0.5 sm:mb-1">Si reiniciara</dt>
-          <dd className="text-brand-text-main">
-            Escribiría criterios más claros sobre el objetivo de cada mensaje según la instancia (no
-            es lo mismo la primera sesión que la semana seis). Y usaría directamente la opción de
-            resumen de proyecto en Stitch para llevar el proyecto a AI Studio.
-          </dd>
-        </div>
-        <div>
           <dt className="font-bold text-brand-primary mb-0.5 sm:mb-1">Realmente fue</dt>
           <dd className="text-brand-text-main">Consistencia del design system desde el inicio.</dd>
+        </div>
+        <div>
+          <dt className="font-bold text-brand-primary mb-1 sm:mb-2">Si reiniciara</dt>
+          <dd>
+            <ul className="space-y-2 sm:space-y-3 text-brand-text-main list-none">
+              <li className="flex gap-2.5 sm:gap-3">
+                <span className="text-brand-primary font-bold shrink-0" aria-hidden>
+                  ·
+                </span>
+                <span>
+                  Usaría directamente la opción de resumen de proyecto en Stitch para llevar el
+                  proyecto a AI Studio.
+                </span>
+              </li>
+              <li className="flex gap-2.5 sm:gap-3">
+                <span className="text-brand-primary font-bold shrink-0" aria-hidden>
+                  ·
+                </span>
+                <span>
+                  Además, escribiría criterios más claros sobre el objetivo de cada mensaje según la
+                  instancia (no es lo mismo la primera sesión que la semana seis).
+                </span>
+              </li>
+            </ul>
+          </dd>
         </div>
       </dl>
     </SlideShell>
