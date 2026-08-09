@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
 
 const LIVE_DEMO_URL = 'https://alyo-psi.vercel.app/';
+const SWIPE_THRESHOLD_PX = 48;
 
 const PRODUCT_STEPS = [
   {
@@ -123,10 +124,6 @@ function SlideHero() {
           </h1>
           <p className="text-lg sm:text-2xl md:text-3xl font-semibold leading-snug text-brand-text-main">
             Coach de entrenamiento por voz que se adapta a cómo te sentís hoy.
-          </p>
-          <p className="text-sm sm:text-lg text-brand-text-muted leading-relaxed">
-            Prototipo de curso: decisiones de producto, proceso con IA y verificación — contado para
-            compartir.
           </p>
           <CtaLink className="text-sm sm:text-lg px-7 sm:px-10 py-3 sm:py-4 mt-1">
             Probar Alyo
@@ -435,6 +432,7 @@ export default function ProjectLanding() {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const reduced = useReducedMotion();
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const goTo = useCallback(
     (next: number) => {
@@ -448,6 +446,42 @@ export default function ProjectLanding() {
 
   const next = useCallback(() => goTo(index + 1), [goTo, index]);
   const prev = useCallback(() => goTo(index - 1), [goTo, index]);
+
+  const onTouchStart = useCallback((e: TouchEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('a, button, input, textarea, select, [role="tab"]')) {
+      touchStartRef.current = null;
+      return;
+    }
+    const t = e.changedTouches[0];
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  }, []);
+
+  const onTouchEnd = useCallback(
+    (e: TouchEvent) => {
+      const start = touchStartRef.current;
+      touchStartRef.current = null;
+      if (!start) return;
+
+      const t = e.changedTouches[0];
+      const dx = t.clientX - start.x;
+      const dy = t.clientY - start.y;
+      const absX = Math.abs(dx);
+      const absY = Math.abs(dy);
+      if (Math.max(absX, absY) < SWIPE_THRESHOLD_PX) return;
+
+      if (absY >= absX) {
+        // Swipe up → next · swipe down → previous
+        if (dy < 0) next();
+        else prev();
+      } else {
+        // Swipe left → next · swipe right → previous
+        if (dx < 0) next();
+        else prev();
+      }
+    },
+    [next, prev],
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -498,7 +532,11 @@ export default function ProjectLanding() {
       };
 
   return (
-    <div className="fixed inset-0 bg-brand-screen text-brand-text-main font-sans antialiased overflow-hidden">
+    <div
+      className="fixed inset-0 bg-brand-screen text-brand-text-main font-sans antialiased overflow-hidden touch-none sm:touch-auto"
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
       <header className="absolute top-0 left-0 right-0 z-50 flex sm:grid sm:grid-cols-[1fr_auto_1fr] items-center justify-between gap-3 px-4 sm:px-8 md:px-12 py-3 sm:py-5 bg-brand-screen/80 backdrop-blur-md border-b border-brand-surface-light/40">
         <p className="text-xs sm:text-base font-semibold text-brand-text-muted truncate min-w-0 sm:justify-self-start">
           Proyecto IA para Users
@@ -611,8 +649,8 @@ export default function ProjectLanding() {
       </div>
 
       <p className="sr-only">
-        Usá flechas arriba/abajo o espacio para cambiar de sección. También podés hacer click en la
-        flecha inferior.
+        En mobile, deslizá vertical u horizontalmente para cambiar de sección. También podés usar la
+        flecha inferior, los puntos de progreso o las flechas del teclado.
       </p>
     </div>
   );
